@@ -7,7 +7,7 @@ import tempfile
 
 
 class GeminiImageGenerator:
-    def __init__(self, api_key: str, examples_dir: str = "assets/examples"):
+    def __init__(self, api_key: str, examples_dir: str = "assets/examples/images"):
         try:
             """
             Initialize the Gemini Image Generator
@@ -16,24 +16,21 @@ class GeminiImageGenerator:
             """
             self.client = genai.Client(api_key=api_key)
             self.examples_dir = examples_dir
-            # self.example_image = self._load_example_image()
+            self.example_images = self._load_example_images()
         except Exception as e:
             print(f"❌ Error: {e}")
             return None
 
-    def _load_example_image(self, profession: str, gender: str):
-        """
-        Load a single example image matching '{title}-{gender}.png' from examples_dir
-        """
+    def _load_example_images(self):
         try:
-            filename = f"{profession.lower()}-{gender.lower()}.png"
-            img_path = os.path.join(self.examples_dir, filename)
-
-            if os.path.exists(img_path):
-                return Image.open(img_path)
-            else:
-                print(f"❌ Example image not found: {img_path}")
-                return None
+            """Load all example images from examples_dir"""
+            images = []
+            if os.path.exists(self.examples_dir):
+                for file in os.listdir(self.examples_dir):
+                    if file.lower().endswith((".png", ".jpg", ".jpeg")):
+                        img_path = os.path.join(self.examples_dir, file)
+                        images.append(Image.open(img_path))
+            return images
         except Exception as e:
             print(f"❌ Error: {e}")
             return None
@@ -57,7 +54,7 @@ class GeminiImageGenerator:
         self,
         person_image_path_or_url: str,
         title: str = "Future Badminton Player",
-        profession: str = "badminton player",
+        profession: str = "Badminton Player",
         gender: str = "male",
         output_path: str = "badminton_player.png",
         width: int = 1024,
@@ -78,29 +75,17 @@ class GeminiImageGenerator:
             person_image = self._load_person_image(person_image_path_or_url)
 
             prompt = f"""
-            Instructions:
-            1. Use the first image as the person image.
-            2. Use the second image as the example image.
-
+            Generate an image for “indian {profession}” with gender {gender}, following the style of the attached example images and use the face of the first image and imagine how that person will look when they growup to make it more realistic.
             Design & Formatting Requirements:
-            - Add color to character accordinhg to color of the person and make face look same.
-            - Don't chnage any color of anything or layout placement of any other items except the person's face.
-            - Don't place any watermark from person's image to on the generated image.
-            - Replace the face in the example image with the person's face from the first image.
-            - Ensure the generated image fills the entire canvas of {width}x{height}.
-            - Expand the background, gradients, and decorative elements to fill all negative space while keeping composition visually balanced.
-            - The person should be positioned on the left, similar to the example image.
-            - Person width should not exceed {person_max_width}px and height should not exceed {person_max_height}px.
-            - Maintain sharpness, high-quality resolution, and a professional look.
-            - Ensure overall composition looks natural, dynamic, and visually appealing.
-
-            Notes:
-            - Background elements can extend beyond the original example to fill the space.
-            - Avoid cutting off key elements or leaving large empty areas.
+            Composition, layout, and overall feel should match the attached example images.
+            And characters should be from waist up only.
+            Image should be {width}x{height}.
+            The generated person should be at the left-most side.
+            Person width shouldn't exceed {person_max_width}px and height shouldn't exceed {person_max_height}px.
+            Fill the negative space with appropeiate background in same design system and style as character, don't leave any negative space .
             """
-            example_image = self._load_example_image(profession, gender)
 
-            contents = [person_image] + [example_image] + [prompt]
+            contents = [person_image] + self.example_images + [prompt]
 
             response = self.client.models.generate_content(
                 model="gemini-2.5-flash-image-preview",

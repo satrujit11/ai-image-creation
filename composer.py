@@ -159,6 +159,19 @@ class NanoBananaComposer:
     def process(self, nano_image_path, profession="Future Professor", name="Ayush", quote=None, output_path=None):
         nano_image = Image.open(nano_image_path).convert("RGBA")
 
+        # Make white (or near-white) pixels fully transparent
+        datas = nano_image.getdata()
+        new_data = []
+        for item in datas:
+            # item = (R, G, B, A)
+            if item[0] > 220 and item[1] > 230 and item[2] > 240:  # almost white
+                new_data.append((255, 255, 255, 0))  # transparent
+            else:
+                new_data.append(item)
+        nano_image.putdata(new_data)
+
+        scale_factor = 1
+
         # Maintain aspect ratio
         nano_ratio = nano_image.width / nano_image.height
         target_ratio = self.target_size[0] / self.target_size[1]
@@ -170,14 +183,14 @@ class NanoBananaComposer:
             new_height = self.target_size[1]
             new_width = int(self.target_size[1] * nano_ratio)
 
-        nano_resized = nano_image.resize((new_width, new_height), Image.LANCZOS)
+        nano_resized = nano_image.resize((int(new_width * scale_factor) , int(new_height* scale_factor)), Image.LANCZOS)
 
         # Blank canvas
-        base = Image.new("RGBA", self.target_size, (0, 0, 0, 0))
+        base = Image.new("RGBA", self.target_size, (255, 255, 255, 255))
 
-        # Paste right-aligned
-        paste_x = self.target_size[0] - new_width
-        paste_y = (self.target_size[1] - new_height) // 2
+        # Paste bottom-left aligned
+        paste_x = -50
+        paste_y = self.target_size[1] - nano_resized.height + 100
         base.paste(nano_resized, (paste_x, paste_y), nano_resized)
 
         # Resize and composite layers
